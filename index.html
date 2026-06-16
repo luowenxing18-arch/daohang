@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我的导航</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: #e8e8e8;
+  min-height: 100vh;
+  padding: 40px 20px;
+  background: transparent;
+  overflow-x: hidden;
+}
+
+/* 视频背景 */
+.bg-video {
+  position: fixed; inset: 0;
+  width: 100vw; height: 100vh;
+  object-fit: cover;
+  z-index: -2;
+}
+/* 视频上方暗色遮罩，提升文字清晰度 */
+.video-overlay {
+  position: fixed; inset: 0; z-index: -1;
+  background: rgba(0,0,0,0.35);
+  pointer-events: none;
+}
+
+/* 花瓣粒子 */
+@keyframes petalFall {
+  0% { transform: translateY(-5vh) rotate(0deg) scale(1); opacity: 0; }
+  10% { opacity: 0.7; }
+  90% { opacity: 0.4; }
+  100% { transform: translateY(105vh) rotate(720deg) scale(0.3); opacity: 0; }
+}
+.petal {
+  position: fixed; z-index: -1;
+  width: 8px; height: 8px;
+  border-radius: 50% 0 50% 0;
+  animation: petalFall linear infinite;
+  pointer-events: none;
+}
+
+.container { max-width: 1200px; margin:0 auto; position:relative; z-index:1; }
+
+h1 {
+  text-align: center;
+  font-size: 38px; font-weight: 800;
+  margin-bottom: 6px;
+  background: linear-gradient(135deg, #a78bfa, #60a5fa, #34d399);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  letter-spacing: 3px;
+}
+.subtitle {
+  text-align: center; color: #666;
+  margin-bottom: 32px; font-size: 14px; letter-spacing: 4px;
+}
+
+/* 搜索 */
+.search-bar { display:flex; gap:10px; margin-bottom:28px; max-width:520px; margin-left:auto; margin-right:auto; }
+.search-bar input {
+  flex:1; padding:14px 22px;
+  border:1px solid rgba(255,255,255,0.08); border-radius:14px;
+  background:rgba(255,255,255,0.04); backdrop-filter:blur(10px);
+  color:#fff; font-size:15px; outline:none; transition:all .3s;
+}
+.search-bar input:focus { border-color:#a78bfa; box-shadow:0 0 20px rgba(167,139,250,0.15); }
+.search-bar input::placeholder { color:#555; }
+
+/* 分类 */
+.categories { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:30px; justify-content:center; }
+.cat-btn {
+  padding:9px 20px;
+  border:1px solid rgba(255,255,255,0.08); border-radius:22px;
+  background:rgba(255,255,255,0.03); backdrop-filter:blur(10px);
+  color:#999; cursor:pointer; font-size:13px; transition:all .3s; font-weight:500;
+}
+.cat-btn:hover { border-color:rgba(167,139,250,0.4); color:#ccc; }
+.cat-btn.active {
+  background:linear-gradient(135deg, rgba(167,139,250,0.25), rgba(96,165,250,0.2));
+  border-color:#a78bfa; color:#fff;
+  box-shadow:0 0 16px rgba(167,139,250,0.12);
+}
+
+.stats { text-align:center; color:#444; font-size:13px; margin-bottom:24px; }
+
+/* 网格 */
+.grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:16px; }
+.card {
+  background:rgba(255,255,255,0.03);
+  border:1px solid rgba(255,255,255,0.06);
+  border-radius:18px; padding:24px;
+  cursor:pointer; position:relative;
+  transition:all .3s; text-decoration:none; display:block;
+  backdrop-filter:blur(10px); overflow:hidden;
+}
+.card::before {
+  content:''; position:absolute; inset:0; border-radius:18px; opacity:0;
+  transition:opacity .3s;
+  background:radial-gradient(circle at var(--mx) var(--my), rgba(167,139,250,0.08), transparent 200px);
+}
+.card:hover::before { opacity:1; }
+.card:hover {
+  border-color:rgba(167,139,250,0.3);
+  transform:translateY(-3px);
+  box-shadow:0 8px 30px rgba(0,0,0,0.3);
+}
+.card .icon { width:36px; height:36px; margin-bottom:12px; border-radius:8px; object-fit:contain; background:rgba(255,255,255,0.05); }
+.card .name { font-size:17px; font-weight:600; color:#f0f0f0; margin-bottom:4px; }
+.card .desc {
+  font-size:12px; color:#666; line-height:1.5;
+  margin-bottom:12px;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+.card .tag {
+  display:inline-block; font-size:11px; padding:4px 12px; border-radius:10px;
+  background:rgba(167,139,250,0.12); color:#a78bfa; font-weight:500;
+}
+.card .del {
+  position:absolute; top:10px; right:12px;
+  width:24px; height:24px; border-radius:50%;
+  background:transparent; border:none;
+  color:#555; font-size:16px; cursor:pointer;
+  display:none; align-items:center; justify-content:center;
+  transition:all .2s; z-index:2;
+}
+.card:hover .del { display:flex; }
+.card .del:hover { color:#ff4466; background:rgba(255,68,102,0.12); }
+
+/* 添加按钮 */
+.add-btn {
+  position:fixed; bottom:36px; right:36px;
+  width:60px; height:60px; border-radius:50%;
+  background:linear-gradient(135deg, #a78bfa, #60a5fa);
+  border:none; color:#fff; font-size:30px; cursor:pointer;
+  box-shadow:0 4px 24px rgba(167,139,250,0.35);
+  transition:all .3s; display:flex; align-items:center; justify-content:center; z-index:10;
+}
+.add-btn:hover { transform:scale(1.12); box-shadow:0 6px 32px rgba(167,139,250,0.5); }
+
+/* 弹窗 */
+.modal-overlay {
+  position:fixed; inset:0;
+  background:rgba(0,0,0,0.65); display:flex;
+  align-items:center; justify-content:center; z-index:999;
+  backdrop-filter:blur(4px);
+}
+.modal {
+  background:rgba(20,20,35,0.95);
+  border:1px solid rgba(255,255,255,0.1);
+  border-radius:20px; padding:32px;
+  width:90%; max-width:460px;
+  backdrop-filter:blur(20px);
+}
+.modal h3 { margin-bottom:20px; font-size:20px; color:#fff; }
+.modal input, .modal select, .modal textarea {
+  width:100%; padding:13px 16px; margin-bottom:14px;
+  background:rgba(255,255,255,0.04);
+  border:1px solid rgba(255,255,255,0.08);
+  border-radius:12px; color:#fff; font-size:14px;
+  outline:none; transition:border .2s; font-family:inherit;
+}
+.modal textarea { resize:vertical; min-height:60px; }
+.modal input:focus, .modal select:focus, .modal textarea:focus { border-color:#a78bfa; }
+.modal-btns { display:flex; gap:10px; justify-content:flex-end; margin-top:6px; }
+.modal-btns button {
+  padding:11px 26px; border:none; border-radius:12px;
+  cursor:pointer; font-size:14px; font-weight:600; transition:all .2s;
+}
+.btn-cancel { background:rgba(255,255,255,0.08); color:#999; }
+.btn-cancel:hover { background:rgba(255,255,255,0.14); }
+.btn-save { background:linear-gradient(135deg, #a78bfa, #60a5fa); color:#fff; }
+.btn-save:hover { opacity:0.85; }
+.empty { text-align:center; color:#444; padding:80px 0; font-size:16px; }
+
+@media (max-width:600px) {
+  body { padding:24px 12px; }
+  h1 { font-size:28px; }
+  .grid { grid-template-columns:repeat(auto-fill, minmax(155px, 1fr)); gap:10px; }
+  .card { padding:16px; }
+  .cat-btn { padding:7px 14px; font-size:12px; }
+  .add-btn { bottom:20px; right:20px; width:50px; height:50px; font-size:24px; }
+}
+</style>
+</head>
+<body>
+
+<video class="bg-video" autoplay muted loop playsinline src="bg.mp4"></video>
+<div class="video-overlay"></div>
+
+<div class="container">
+  <h1>我的导航</h1>
+  <p class="subtitle">✦ 好用的网站收藏 ✦</p>
+
+  <div class="search-bar">
+    <input type="text" id="search" placeholder="🔍  搜索网站...  (Ctrl+K)" oninput="render()">
+  </div>
+
+  <div class="categories" id="cats"></div>
+  <div class="stats" id="stats"></div>
+
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" style="display:none">没有找到匹配的网站<br><span style="font-size:13px;color:#333">试试换个关键词？</span></div>
+</div>
+
+<button class="add-btn" onclick="showAdd()" title="添加网站">+</button>
+
+<div class="modal-overlay" id="modal" style="display:none">
+  <div class="modal">
+    <h3>✦ 添加网站</h3>
+    <input type="text" id="m-name" placeholder="网站名称">
+    <input type="url" id="m-url" placeholder="网址 https://..." value="https://">
+    <input type="text" id="m-desc" placeholder="网站介绍（选填）">
+    <select id="m-cat">
+      <option value="视频">视频</option><option value="社交">社交</option>
+      <option value="工具">工具</option><option value="AI">AI</option>
+      <option value="学习">学习</option><option value="音乐">音乐</option>
+      <option value="购物">购物</option><option value="游戏">游戏</option>
+      <option value="设计">设计</option><option value="论坛">论坛</option>
+      <option value="资讯">资讯</option><option value="网盘">网盘</option>
+      <option value="效率">效率</option><option value="VPN">VPN</option><option value="其他">其他</option>
+    </select>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="hideAdd()">取消</button>
+      <button class="btn-save" onclick="addSite()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== 数据 =====
+const ICON_MAP = {
+  '视频':'🎬','社交':'💬','工具':'🔧','AI':'🤖','学习':'📚',
+  '音乐':'🎵','购物':'🛒','游戏':'🎮','设计':'🎨','论坛':'💬',
+  '资讯':'📰','网盘':'☁️','效率':'⚡','VPN':'🔒','其他':'📌'
+};
+
+const DEFAULT_SITES = [
+  // 视频
+  { name:'B站', url:'https://www.bilibili.com', cat:'视频', desc:'国内最大的弹幕视频网站，看番剧、学知识、刷鬼畜全都有' },
+  { name:'抖音', url:'https://www.douyin.com', cat:'视频', desc:'短视频平台，刷不完的创意内容，从搞笑到教程应有尽有' },
+  { name:'YouTube', url:'https://www.youtube.com', cat:'视频', desc:'全球最大的视频网站，各类Vlog、教程、音乐、纪录片' },
+  { name:'爱奇艺', url:'https://www.iqiyi.com', cat:'视频', desc:'正版影视剧平台，追国产剧、综艺、电影的好地方' },
+  { name:'腾讯视频', url:'https://v.qq.com', cat:'视频', desc:'腾讯旗下视频平台，热门电视剧、综艺、纪录片一网打尽' },
+  { name:'优酷', url:'https://www.youku.com', cat:'视频', desc:'老牌视频网站，海量影视资源，经典老剧也能找到' },
+  { name:'芒果TV', url:'https://www.mgtv.com', cat:'视频', desc:'湖南卫视出品，独家综艺节目（乘风破浪、向往的生活等）' },
+  { name:'Netflix', url:'https://www.netflix.com', cat:'视频', desc:'全球流媒体巨头，原创剧集天花板（鱿鱼游戏、怪奇物语等）' },
+  // 社交
+  { name:'微博', url:'https://weibo.com', cat:'社交', desc:'中国版Twitter，追热点、看热搜、关注明星动态的第一站' },
+  { name:'小红书', url:'https://www.xiaohongshu.com', cat:'社交', desc:'生活方式分享平台，看评测、种草好物、学穿搭化妆' },
+  { name:'豆瓣', url:'https://www.douban.com', cat:'社交', desc:'文艺青年聚集地，查电影评分、写书评影评、发现好音乐' },
+  { name:'贴吧', url:'https://tieba.baidu.com', cat:'社交', desc:'百度旗下的兴趣社区，任何话题都能找到同好一起讨论' },
+  { name:'微信网页版', url:'https://web.wechat.com', cat:'社交', desc:'在电脑上使用微信，不用掏手机也能回复消息' },
+  { name:'QQ空间', url:'https://qzone.qq.com', cat:'社交', desc:'老牌社交空间，写日志、传相册、分享心情' },
+  { name:'TikTok', url:'https://www.tiktok.com', cat:'社交', desc:'国际版抖音，全球用户分享短视频，看遍各国文化和创意' },
+  { name:'Discord', url:'https://discord.com', cat:'社交', desc:'语音+文字社区平台，游戏玩家和开发者最爱，各种兴趣社群' },
+  { name:'Telegram', url:'https://web.telegram.org', cat:'社交', desc:'注重隐私的聊天工具，支持超大群组、频道和机器人' },
+  { name:'WhatsApp', url:'https://web.whatsapp.com', cat:'社交', desc:'全球最多用户的即时通讯软件，简洁好用跨国聊天首选' },
+  { name:'Instagram', url:'https://www.instagram.com', cat:'社交', desc:'图片社交平台，看美图、分享生活瞬间、关注明星网红' },
+  { name:'X (Twitter)', url:'https://x.com', cat:'社交', desc:'全球最大的实时资讯和讨论平台，名人大佬都在上面' },
+  // 工具
+  { name:'GitHub', url:'https://github.com', cat:'工具', desc:'全球最大的代码托管平台，程序员的家，开源项目随便看' },
+  { name:'GreasyFork', url:'https://greasyfork.org', cat:'工具', desc:'油猴脚本大全，给浏览器装各种插件，网页想去广告去广告' },
+  { name:'JSON.cn', url:'https://www.json.cn', cat:'工具', desc:'JSON格式化和校验工具，程序员日常必备' },
+  { name:'TinyPNG', url:'https://tinypng.com', cat:'工具', desc:'在线图片压缩工具，大幅减小图片体积但画质基本不变' },
+  { name:'Canva', url:'https://www.canva.cn', cat:'工具', desc:'在线设计平台，不会PS也能做出漂亮的海报、PPT、封面图' },
+  { name:'Pixlr', url:'https://pixlr.com', cat:'工具', desc:'免费在线修图工具，不用装PS就能抠图调色加滤镜' },
+  { name:'Convertio', url:'https://convertio.co', cat:'工具', desc:'万能文件格式转换，PDF转Word、视频转MP4、图片转格式' },
+  { name:'站长工具', url:'https://tool.chinaz.com', cat:'工具', desc:'查域名、测网速、SEO分析，网站运营必备工具箱' },
+  // AI
+  { name:'Claude', url:'https://claude.ai', cat:'AI', desc:'Anthropic出品，编程能力极强，能写代码、分析文档、创作内容' },
+  { name:'DeepSeek', url:'https://chat.deepseek.com', cat:'AI', desc:'国产免费大模型，推理和编程能力一流，支持超长上下文' },
+  { name:'ChatGPT', url:'https://chat.openai.com', cat:'AI', desc:'AI聊天鼻祖，多模态能力强大，能聊天、生图、写代码' },
+  { name:'Kimi', url:'https://kimi.moonshot.cn', cat:'AI', desc:'月之暗面出品，擅长长文档分析，支持200万字超长上下文' },
+  { name:'通义千问', url:'https://tongyi.aliyun.com', cat:'AI', desc:'阿里出品，中文理解能力强，能写作、翻译、编程、办公' },
+  { name:'智谱清言', url:'https://chatglm.cn', cat:'AI', desc:'智谱AI官方应用，GLM系列模型，中文对话和理解很出色' },
+  { name:'硅基流动', url:'https://cloud.siliconflow.cn', cat:'AI', desc:'国内AI模型API聚合平台，免费额度多，接入各种大模型' },
+  { name:'HuggingFace', url:'https://huggingface.co', cat:'AI', desc:'全球最大AI模型社区，海量开源模型和数据集，AI开发者的天堂' },
+  // 学习
+  { name:'知乎', url:'https://www.zhihu.com', cat:'学习', desc:'问答社区，各行各业的深度回答，从技术到生活都能学到东西' },
+  { name:'CSDN', url:'https://www.csdn.net', cat:'学习', desc:'中文最大IT技术社区，编程教程、技术博客、面试题全都有' },
+  { name:'菜鸟教程', url:'https://www.runoob.com', cat:'学习', desc:'零基础学编程的第一站，HTML/Python/Java等教程通俗易懂' },
+  { name:'MDN', url:'https://developer.mozilla.org', cat:'学习', desc:'Mozilla官方Web技术文档，前端开发最权威的参考资料' },
+  { name:'掘金', url:'https://juejin.cn', cat:'学习', desc:'面向开发者的技术社区，前端、后端、AI的前沿干货文章' },
+  { name:'LeetCode', url:'https://leetcode.cn', cat:'学习', desc:'刷算法题的圣地，准备面试的必经之路，支持多种编程语言' },
+  { name:'W3Schools', url:'https://www.w3schools.com', cat:'学习', desc:'英文编程入门教程，从HTML到SQL，边学边练的在线编辑器' },
+  // 音乐
+  { name:'网易云音乐', url:'https://music.163.com', cat:'音乐', desc:'国内口碑最好的音乐平台，歌单和评论区是灵魂' },
+  { name:'QQ音乐', url:'https://y.qq.com', cat:'音乐', desc:'腾讯旗下音乐平台，版权齐全，周杰伦等大咖独家' },
+  { name:'Spotify', url:'https://spotify.com', cat:'音乐', desc:'全球最大的流媒体音乐平台，推荐算法一流，帮你发现新音乐' },
+  { name:'酷狗', url:'https://www.kugou.com', cat:'音乐', desc:'老牌音乐播放器，K歌功能强大，歌词同步做得好' },
+  // 购物
+  { name:'淘宝', url:'https://www.taobao.com', cat:'购物', desc:'中国最大的电商平台，什么东西都能买到，万物皆可淘' },
+  { name:'京东', url:'https://www.jd.com', cat:'购物', desc:'自营物流速度快，家电数码买得放心，次日达很方便' },
+  { name:'拼多多', url:'https://www.pinduoduo.com', cat:'购物', desc:'拼团购物平台，价格实惠，百亿补贴薅羊毛' },
+  { name:'什么值得买', url:'https://www.smzdm.com', cat:'购物', desc:'购物决策助手，网友分享各种好价，帮你避坑买对的' },
+  // 游戏
+  { name:'Steam', url:'https://store.steampowered.com', cat:'游戏', desc:'全球最大PC游戏平台，大作独立游戏应有尽有，就是钱包克星' },
+  { name:'TapTap', url:'https://www.taptap.cn', cat:'游戏', desc:'手游发现平台，看评分找好游戏，不用再被广告骗下载' },
+  { name:'NGA', url:'https://bbs.nga.cn', cat:'游戏', desc:'国内最大游戏论坛，魔兽、原神、星铁等游戏攻略讨论区' },
+  // 设计
+  { name:'Dribbble', url:'https://dribbble.com', cat:'设计', desc:'全球顶尖设计师社区，UI/UX/插画作品超高质量，设计灵感源泉' },
+  { name:'站酷', url:'https://www.zcool.com.cn', cat:'设计', desc:'国内最大的设计师社区，平面/UI/插画/包装设计作品集' },
+  { name:'Pinterest', url:'https://www.pinterest.com', cat:'设计', desc:'图片灵感墙，搜任何主题都能找到海量精美图片参考' },
+  // 论坛
+  { name:'V2EX', url:'https://www.v2ex.com', cat:'论坛', desc:'程序员和技术爱好者的社区，讨论编程、硬件和生活日常' },
+  { name:'LINUX DO', url:'https://linux.do', cat:'论坛', desc:'新晋技术社区，AI和大模型相关讨论很活跃，资源丰富' },
+  { name:'Reddit', url:'https://www.reddit.com', cat:'论坛', desc:'全球最大的社区论坛，任何兴趣都能找到对应的subreddit' },
+  // 资讯
+  { name:'36氪', url:'https://36kr.com', cat:'资讯', desc:'科技商业资讯平台，关注创业、互联网和科技行业最新动态' },
+  { name:'IT之家', url:'https://www.ithome.com', cat:'资讯', desc:'IT科技新闻，第一时间报导体软硬件新品发布和行业消息' },
+  { name:'少数派', url:'https://sspai.com', cat:'资讯', desc:'数字生活指南，分享效率工具、App推荐和数字生活技巧' },
+  // 网盘
+  { name:'百度网盘', url:'https://pan.baidu.com', cat:'网盘', desc:'国内用户最多的云盘，分享资源方便，就是非会员限速' },
+  { name:'阿里云盘', url:'https://www.alipan.com', cat:'网盘', desc:'阿里出品的云盘，上传下载不限速，免费空间够用' },
+  { name:'夸克网盘', url:'https://pan.quark.cn', cat:'网盘', desc:'夸克浏览器的网盘服务，88VIP会员送空间，速度不错' },
+  // 效率
+  { name:'Notion', url:'https://www.notion.so', cat:'效率', desc:'万能笔记工具，做笔记、管项目、搭知识库，一个顶十个' },
+  { name:'飞书', url:'https://www.feishu.cn', cat:'效率', desc:'字节跳动的办公套件，文档+表格+会议+日历一条龙' },
+  { name:'ProcessOn', url:'https://www.processon.com', cat:'效率', desc:'在线流程图和思维导图工具，画架构图、脑图的好帮手' },
+  { name:'DeepL', url:'https://www.deepl.com', cat:'效率', desc:'全球最强机器翻译，翻译质量碾压谷歌，读英文论文的神器' },
+  // VPN
+  { name:'自由门 FreeGate', url:'https://github.com/freegate', cat:'VPN', desc:'老牌翻墙工具，一键运行，Windows用户首选，稳定可靠' },
+  { name:'无界浏览 UltraSurf', url:'https://ultrasurf.us', cat:'VPN', desc:'跨平台免费代理工具，哈佛评测效果最佳的翻墙软件之一' },
+  { name:'赛风 Psiphon', url:'https://psiphon.ca', cat:'VPN', desc:'简单易用的免费VPN，多协议自动切换，手机电脑都能用' },
+  { name:'Proton VPN', url:'https://protonvpn.com', cat:'VPN', desc:'瑞士出品，免费版无限流量，隐私保护强，无广告无日志' },
+  { name:'Windscribe', url:'https://windscribe.com', cat:'VPN', desc:'每月免费10GB，防火墙穿透力强，支持多国节点' },
+];
+
+const CAT_NAMES = ['全部','视频','社交','工具','AI','学习','音乐','购物','游戏','设计','论坛','资讯','网盘','效率','VPN','其他'];
+let currentCat = '全部';
+
+function load() { const d=localStorage.getItem('nav_sites'); return d ? JSON.parse(d) : [...DEFAULT_SITES]; }
+function save(sites) { localStorage.setItem('nav_sites', JSON.stringify(sites)); }
+let sites = load();
+
+function renderCats() {
+  const all = CAT_NAMES.slice();
+  const used = new Set(sites.map(s=>s.cat));
+  used.forEach(c=>{ if(!all.includes(c)) all.push(c); });
+  document.getElementById('cats').innerHTML = all.map(c=>
+    `<button class="cat-btn${c===currentCat?' active':''}" onclick="setCat('${c}')">${c}</button>`
+  ).join('');
+}
+
+function setCat(c) { currentCat=c; renderCats(); render(); }
+
+function render() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const filtered = sites.filter(s => {
+    const mc = currentCat==='全部' || s.cat===currentCat;
+    const ms = !q || s.name.toLowerCase().includes(q) || (s.desc||'').toLowerCase().includes(q) || s.cat.includes(q);
+    return mc && ms;
+  });
+  document.getElementById('stats').textContent = `共 ${filtered.length} 个网站`;
+  const grid = document.getElementById('grid');
+  const empty = document.getElementById('empty');
+  if (filtered.length===0) {
+    grid.innerHTML=''; empty.style.display='block';
+  } else {
+    empty.style.display='none';
+    grid.innerHTML = filtered.map(s => {
+      const idx = sites.indexOf(s);
+      const desc = s.desc || '';
+      const domain = new URL(s.url).hostname;
+      const icon = ICON_MAP[s.cat] || '📌';
+      return `<a href="${s.url}" target="_blank" class="card" title="${s.name}" rel="noopener">
+        <button class="del" onclick="delSite(event,${idx})" title="删除">×</button>
+        <img class="icon" src="https://favicon.im/${domain}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block'" alt="">
+        <span class="icon-fallback" style="font-size:32px;display:none">${icon}</span>
+        <div class="name">${s.name}</div>
+        ${desc ? `<div class="desc">${desc}</div>` : ''}
+        <span class="tag">${s.cat}</span>
+      </a>`;
+    }).join('');
+  }
+}
+
+function showAdd() {
+  document.getElementById('modal').style.display='flex';
+  document.getElementById('m-name').focus();
+}
+function hideAdd() {
+  document.getElementById('modal').style.display='none';
+  document.getElementById('m-name').value='';
+  document.getElementById('m-url').value='https://';
+  document.getElementById('m-desc').value='';
+}
+function addSite() {
+  const name = document.getElementById('m-name').value.trim();
+  let url = document.getElementById('m-url').value.trim();
+  const cat = document.getElementById('m-cat').value;
+  const desc = document.getElementById('m-desc').value.trim();
+  if (!name || !url || url==='https://') return;
+  if (!url.startsWith('http')) url='https://'+url;
+  sites.push({ name, url, cat, desc });
+  save(sites); hideAdd();
+  if (!CAT_NAMES.includes(cat)) CAT_NAMES.push(cat);
+  renderCats(); render();
+}
+function delSite(e, idx) {
+  e.preventDefault(); e.stopPropagation();
+  sites.splice(idx,1); save(sites); render();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key==='Escape') hideAdd();
+  if ((e.ctrlKey||e.metaKey)&&e.key==='k') { e.preventDefault(); document.getElementById('search').focus(); }
+});
+document.getElementById('modal').addEventListener('click', function(e) {
+  if (e.target===this) hideAdd();
+});
+document.addEventListener('mousemove', e => {
+  document.querySelectorAll('.card:hover').forEach(card => {
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--mx', (e.clientX-r.left)+'px');
+    card.style.setProperty('--my', (e.clientY-r.top)+'px');
+  });
+});
+
+renderCats(); render();
+
+// ===== 花瓣飘落 =====
+(function spawnPetals() {
+  const colors = ['#ff9eb5','#ffb3c6','#ffc2d1','#feb5c0','#ffccd5','#ff8fab','#ffaacc'];
+  for (let i = 0; i < 25; i++) {
+    const p = document.createElement('div');
+    p.className = 'petal';
+    const s = Math.random() * 8 + 5;
+    p.style.cssText = `
+      left:${Math.random()*100}%;
+      width:${s}px;height:${s*1.3}px;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      animation-duration:${Math.random()*12+8}s;
+      animation-delay:${Math.random()*10}s;
+      opacity:${Math.random()*0.4+0.2};
+    `;
+    document.body.appendChild(p);
+  }
+})();
+</script>
+</body>
+</html>
